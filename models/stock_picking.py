@@ -72,16 +72,16 @@ class IsScanPickingLine(models.Model):
         for obj in self:
             obj.product_name = obj.product_id.name
 
-    scan_id             = fields.Many2one('is.scan.picking', 'Scan', required=True, ondelete='cascade')
+    scan_id             = fields.Many2one('is.scan.picking', 'Scan', required=True, ondelete='cascade', index=True)
     picking_id          = fields.Many2one('stock.picking', 'Picking', related='scan_id.picking_id')
     picking_type_id     = fields.Many2one('stock.picking.type', "Type d'opération", related='scan_id.picking_id.picking_type_id')
-    product_id          = fields.Many2one('product.product', 'Article', required=True)
+    product_id          = fields.Many2one('product.product', 'Article', required=True, index=True)
     product_name        = fields.Text('Désignation article', compute=_compute_product_name, readonly=True, store=True)
     product_code        = fields.Char('Code'                , related='product_id.default_code')
     uom_id              = fields.Many2one('uom.uom', 'Unité', related='product_id.uom_id')
     nb_pieces_par_colis = fields.Integer(string='PCB', related="product_id.is_nb_pieces_par_colis", help="Nb Pièces / colis")
     creation_lot        = fields.Boolean('Créé', help="Lot créé")
-    lot_id              = fields.Many2one('stock.production.lot', 'Lot', required=True)
+    lot_id              = fields.Many2one('stock.production.lot', 'Lot', required=True, index=True)
     type_tracabilite    = fields.Selection(string='Traçabilité', related="product_id.is_type_tracabilite")
     dlc_ddm             = fields.Date('DLC / DDM', related="lot_id.is_dlc_ddm")
     nb_pieces           = fields.Float('Pièces'   , digits=(14,4), help="Nb pièces scannées")
@@ -98,8 +98,8 @@ class IsScanPickingLine(models.Model):
     _description = "Articles à scanner du Picking"
     _order='id'
 
-    scan_id    = fields.Many2one('is.scan.picking', 'Picking', required=True, ondelete='cascade')
-    product_id = fields.Many2one('product.product', 'Article', required=True)
+    scan_id    = fields.Many2one('is.scan.picking', 'Picking', required=True, ondelete='cascade', index=True)
+    product_id = fields.Many2one('product.product', 'Article', required=True, index=True)
     nb_pieces  = fields.Float('Nb pièces prévues', digits=(14,4))
     uom_id     = fields.Many2one('uom.uom', 'Unité', related='product_id.uom_id')
     nb_colis   = fields.Float('Nb colis prévus', digits=(14,2))
