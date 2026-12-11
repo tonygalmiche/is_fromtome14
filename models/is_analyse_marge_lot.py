@@ -343,7 +343,8 @@ class IsAnalyseMargeLot(models.Model):
 
     def _preload_lots_lignes(self, cache, line_ids):
         """Charge en une seule requête les mouvements par lot des lignes de factures client
-        => cache['lots_ligne'][ligne facture] = liste de (lot, picking, code du type de picking, quantité dans l'unité de l'article)"""
+        => cache['lots_ligne'][ligne facture] = liste de (lot, picking, code du type de picking, quantité dans l'unité de l'article)
+        Les mouvements à quantité nulle (ex : retour client validé à 0) sont ignorés"""
         cr = self.env.cr
         line_ids = [line_id for line_id in set(line_ids) if line_id not in cache['lots_ligne']]
         if not line_ids:
@@ -366,6 +367,7 @@ class IsAnalyseMargeLot(models.Model):
                 WHERE
                     rel.invoice_line_id in %s and
                     sml.state='done' and
+                    sml.qty_done<>0 and
                     sml.lot_id is not null and
                     sml.product_id=aml.product_id
                 GROUP BY rel.invoice_line_id, sml.lot_id, sml.picking_id, spt.code
