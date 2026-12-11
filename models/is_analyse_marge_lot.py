@@ -14,6 +14,7 @@ _TYPE_LIGNE = [
     ('Avoir client'  , 'Avoir client'),
     ('Rebut'         , 'Rebut'),
     ('Avoir fournisseur', 'Avoir fournisseur'),
+    ('Refacturation transporteur', 'Refacturation transporteur'),
 ]
 
 _ORIGINE_PRIX = [
@@ -442,6 +443,7 @@ class IsAnalyseMargeLot(models.Model):
                 sens = -1
                 type_ligne = 'Avoir client'
                 is_type_avoir = invoice.is_type_avoir
+            transporteur = invoice.partner_id.is_transporteur or invoice.commercial_partner_id.is_transporteur
             for line in invoice.invoice_line_ids:
                 if line.display_type or not line.product_id:
                     continue
@@ -457,10 +459,17 @@ class IsAnalyseMargeLot(models.Model):
                 # Articles non gérés par lot ou de type service (transport, ...) : jamais d'anomalie
                 sans_anomalie = line.product_id.tracking=='none' or line.product_id.type=='service'
 
+                # Refacturation au transporteur (avarie) saisie sans commande : pas de lot, coût d'achat 0
+                # et pas d'anomalie, car le coût est déjà compté sur la facture d'origine du client
+                # (avoir client sans retour) ou sur le rebut
+                refacturation_transporteur = transporteur and not line.sale_line_ids
+                if refacturation_transporteur:
+                    sans_anomalie = True
+
                 #** Répartition par lot ***************************************
                 repartition = []
                 anomalie_lot = False
-                if is_type_avoir!='avoir_prix':
+                if is_type_avoir!='avoir_prix' and not refacturation_transporteur:
                     repartition = self._get_repartition(cache, line.id, invoice.move_type, line.is_picking_id.id)
                     if not repartition and line.product_id.tracking!='none':
                         anomalie_lot = "Aucun lot sur les livraisons"
@@ -470,12 +479,12 @@ class IsAnalyseMargeLot(models.Model):
 
                 # Avoir sur quantité sans retour de marchandise : la marchandise est perdue, le coût
                 # d'achat est gardé (un éventuel avoir fournisseur est traité dans _calcul_avoirs_fournisseurs)
-                sans_retour = invoice.move_type=='out_refund' and is_type_avoir!='avoir_prix' and self._avoir_sans_retour(cache, line.id)
+                sans_retour = invoice.move_type=='out_refund' and is_type_avoir!='avoir_prix' and not refacturation_transporteur and self._avoir_sans_retour(cache, line.id)
 
                 for lot_id, ratio in repartition:
                     quantity      = sens*line.quantity*ratio
                     montant_vente = sens*line.price_subtotal*ratio
-                    if is_type_avoir=='avoir_prix':
+                    if is_type_avoir=='avoir_prix' or refacturation_transporteur:
                         # Avoir sur prix : pas de coût d'achat comme dans l'analyse facturation
                         vals_achat = {'origine_prix': 'aucun'}
                         anomalie = False
@@ -487,7 +496,7 @@ class IsAnalyseMargeLot(models.Model):
                             montant_achat = 0
                     vals={
                         "analyse_id"     : self.id,
-                        "type_ligne"     : type_ligne,
+                        "type_ligne"     : refacturation_transporteur and 'Refacturation transporteur' or type_ligne,
                         "is_type_avoir"  : is_type_avoir,
                         "sans_retour"    : sans_retour,
                         "date"           : invoice.invoice_date,

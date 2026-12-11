@@ -283,6 +283,7 @@
                 <filter name="avoir_client"   string="Avoirs client"   domain="[('type_ligne', '=', 'Avoir client')]"/>
                 <filter name="rebut"          string="Rebuts"          domain="[('type_ligne', '=', 'Rebut')]"/>
                 <filter name="avoir_fournisseur" string="Avoirs fournisseurs" domain="[('type_ligne', '=', 'Avoir fournisseur')]"/>
+                <filter name="refacturation_transporteur" string="Refacturations transporteur" domain="[('type_ligne', '=', 'Refacturation transporteur')]"/>
                 <filter name="sans_retour"    string="Avoirs client sans retour" domain="[('sans_retour', '=', True)]"/>
                 <separator/>
                 <filter name="avec_anomalie"  string="Avec anomalie"   domain="[('anomalie', '!=', False)]"/>
