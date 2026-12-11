@@ -223,8 +223,12 @@ class IsScanPicking(models.Model):
                     ('product_id','=', obj.product_id.id),
                     ('is_dlc_ddm','=', obj.dlc_ddm),
                 ]
-                lot = self.env['stock.production.lot'].search(filtre,limit=1)
+                # Recherche aussi dans les lots archivés (lots à 0 archivés, puis retour client ou nouvelle réception)
+                # pour ne pas créer un lot en double : le lot actif en priorité, sinon le dernier lot archivé qui est désarchivé
+                lot = self.env['stock.production.lot'].with_context(active_test=False).search(filtre, order='active desc, id desc', limit=1)
                 if lot:
+                    if not lot.active:
+                        lot.active = True
                     lot_id = lot.id
                 else:
                     vals={
